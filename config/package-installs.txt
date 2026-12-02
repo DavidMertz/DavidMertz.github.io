@@ -1,21 +1,15 @@
 ====================== Apt Installed Packages ==========================
+podman
+libreoffice-style-breeze
+libsoup-3.0-0
+getmail6
+notmuch
+mailutils
+mutt
 uuid
 speedtest-cli
 universal-ctags
-gh
-mc
-cargo
-silversearcher-ag
-pass
-tig
-ffmpeg
-luarocks
-htop
-cpuinfo
-csvkit
-postgresql
-pv
-sqlite3
+filezilla
 plocate
 vim
 nasm
@@ -34,44 +28,31 @@ default-jre
 tree-sitter-cli
 graphviz
 gnome-sushi
-podman
-libreoffice-style-breeze
-libsoup-3.0-0
-gir1.2-javascriptcoregtk-4.1
-libjavascriptcoregtk-4.1-dev
-libsixel-bin
-getmail6
-notmuch
-mailutils
-mutt
-elinks
 ====================== Flatpak Installed Packages ======================
-Zen                                    1.23.1b
-Brave                                  1.97.56
+Zen                                    1.24.3b
+Brave                                  1.100.59
 Pinta                                  3.1.2
-Slack                                  4.52.171
+Slack                                  4.53.280
 System Monitor                         0.2.10
-Tweaks                                 0.2.5
+Tweaks                                 0.2.6
 Examine                                2.0.0
 Weather                                0.3.0
-Delineate                              0.1.1
 Freedesktop Platform                   freedesktop-sdk-24.08.37
-Freedesktop Platform                   freedesktop-sdk-25.08.17
-Freedesktop Platform                   freedesktop-sdk-26.08.2
+Freedesktop Platform                   freedesktop-sdk-25.08.20
+Freedesktop Platform                   freedesktop-sdk-26.08.4
 i386                                   
 Mesa                                   26.1.8
 Mesa (Extra)                           26.1.8
-Mesa                                   26.2.2
-Mesa (Extra)                           26.2.2
-Mesa                                   26.2.2
-Mesa (Extra)                           26.2.2
+Mesa                                   26.2.7
+Mesa (Extra)                           26.2.7
+Mesa                                   26.2.5
+Mesa (Extra)                           26.2.5
 AMD AMF driver                         
 Codecs Extra Extension                 
 Codecs Extra Extension                 
 openh264                               2.5.1
 Freedesktop SDK                        freedesktop-sdk-24.08.37
-Calculator                             51.0
-GNOME Application Platform version 48  
+Calculator                             51.1
 GNOME Application Platform version 49  
 GNOME Application Platform version 50  
 GNOME Application Platform version 51  
@@ -82,18 +63,18 @@ KDE Application Platform
 KDE Application Platform               
 KDE Application Platform               
 KDE Application Platform               
-ISO Image Writer                       26.08.1
-Konsole                                26.04.3
-KTorrent                               26.04.3
-Thunderbird ESR                        153.4.0esr
-Signal Desktop                         8.30.0
-VLC                                    3.0.23
+ISO Image Writer                       26.08.3
+Konsole                                26.08.3
+KTorrent                               26.08.3
+Thunderbird ESR                        153.8.0esr
+Signal Desktop                         8.36.0
+VLC                                    3.0.24
 ====================== Snap Installed Packages =========================
-core22   20260824  2955   latest
-core24   20260824  2124   latest
-core26   20260925  646    latest
+core22   20261022  3129   latest
+core24   20261022  2307   latest
+core26   20261023  750    latest
 ponysay  3.0.3     141    latest
-snapd    2.77.1    28254  latest
+snapd    2.78      28332  latest
 ====================== Cargo Installed Packages ========================
 csvlens v0.14.0:
 fd-find v10.3.0:

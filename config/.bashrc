@@ -102,6 +102,9 @@ export UV_CACHE_DIR="/media/dmertz/DQM-Backup/uv-cache"
 export PYTHONPATH="$PYTHONPATH:$HOME/SEIU/ada-unified/server"
 export BITDROP_NO_EMAIL=1
 
+# Vite+ bin (https://viteplus.dev)
+. "/home/dmertz/.config/vite-plus/env"
+
 # -------------------- Aliases ------------------------------------------------
 # Add switches or use substitute executables
 alias cd='z'
@@ -296,12 +299,3 @@ export PATH=$(ruby -e "print ARGV[0].split(':').uniq.join(':')" $PATH)
 export PYTHONPATH=$(ruby -e "print ARGV[0].split(':').uniq.join(':')" $PYTHONPATH)
 # export PATH=$(echo -n $PATH | awk -v RS=: '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')
 # export PYTHONPATH=$(echo -n $PYTHONPATH | awk -v RS=: '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')
-
-
-# Automatically added by the Guix install script.
-if [ -n "$GUIX_ENVIRONMENT" ]; then
-    if [[ $PS1 =~ (.*)"\\$" ]]; then
-        PS1="${BASH_REMATCH[1]} [env]\\\$ "
-    fi
-fi
-

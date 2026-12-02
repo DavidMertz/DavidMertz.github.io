@@ -56,7 +56,8 @@ cmp.setup({
 -- Smart column
 require("smartcolumn").setup({
 	colorcolumn = "88",
-	disabled_filetypes = { "help", "text", "markdown", "vim" },
+	-- lua/javascript: always hide the color-column guide there
+	disabled_filetypes = { "help", "text", "markdown", "vim", "lua", "javascript" },
 	custom_colorcolumn = {},
 	scope = "file",
 	editorconfig = true,
