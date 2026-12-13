@@ -11,7 +11,8 @@ esac
 # ------------ Enable `nix` commands for environment isolation ----------------
 # Install nix if not present
 if ! command -v nix &> /dev/null; then
-    curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --no-daemon
+    curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install \
+        | sh -s -- --no-daemon
 fi
 # Setup nix paths and whatnot
 . /home/dmertz/.nix-profile/etc/profile.d/nix.sh
@@ -90,7 +91,8 @@ export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quo
 # Configure NVM
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+# load nvm bash_completion
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
 
 # For now, most work is SEIU, and putting uv cache on external drive will 
@@ -180,7 +182,7 @@ catalist-rds-ada() {
     _PORT=${ADACAT_PORT:-5432}
     _HOST=${ADA_HOST:-app-ada-db-test.c7efsggzq3du.us-west-2.rds.amazonaws.com}
     _DB=${ADACAT_DATABASE:-ada}
-    _PW=${ADACAT_PASSWORD:-$(pass ada:app-ada-db-test.c7efsggzq3du.us-west-2.rds.amazonaws.com)}
+    _PW=${ADACAT_PASSWORD:-$(pass "ada:$_HOST")}
     _OPT='--search_path=catalist_periodic_install'
     pgcli='uvx --with pgcli pgcli'
     PGOPTIONS=$_OPT PGPASSWORD=$_PW ${pgcli} -h $_HOST -p $_PORT -d $_DB -U $_USER $@
@@ -191,9 +193,9 @@ catalist-rds-postgres() {
     _PORT=${ADACAT_PORT:-5432}
     _HOST=${ADACAT_HOST:-app-ada-db-test.c7efsggzq3du.us-west-2.rds.amazonaws.com}
     _DB=${ADACAT_DATABASE:-ada}
-    _PW=${ADACAT_PASSWORD:-$(pass postgres:app-ada-db-test.c7efsggzq3du.us-west-2.rds.amazonaws.com)}
+    _PW=${ADACAT_PASSWORD:-$(pass "postgres:$_HOST")}
     _OPT='--search_path=catalist_periodic_install'
-    pgcli='uvxi --with pgcli pgcli'
+    pgcli='uvx --with pgcli pgcli'
     PGOPTIONS=$_OPT PGPASSWORD=$_PW ${pgcli} -h $_HOST -p $_PORT -d $_DB -U $_USER $@
 }
 ada-env() {
@@ -213,12 +215,30 @@ ada-env() {
     export ADA_PERSISTENT="/tmp/local"
     export ADA_HOME="$HOME/SEIU/ada-unified/server"
 }
+cleaning() {
+    deactivate 2>/dev/null # Might be in another venv
+    source $HOME/.bashrc
+    cd $HOME/git/cleaning-data
+    uv sync
+    source .venv/bin/activate
+    export PYTHONPATH=$(ruby -e "print ARGV[0].split(':').uniq.join(':')" $PYTHONPATH)
+    nix develop
+}
+
+# Show [nix] tag in prompt when inside a nix develop shell named nix-shell-env
+__nix_tag() { [[ "${name:-}" == *nix* ]] && echo '[nix] '; }
 
 # Bash-git-prompt
 if [ -f "$HOME/.bash-git-prompt/gitprompt.sh" ]; then
     GIT_PROMPT_ONLY_IN_REPO=1
     GIT_PROMPT_END="\[\e[0m\e[1;37m\]\n%\[\e[0m\] "
-    GIT_PROMPT_START="\[\e]2; \w (\u)\a\]\!-\[\e[2;38m\]\W\[\e[0m\]"
+    _gp_title='\[\e]2; \w (\u)\a\]'
+    _gp_venv='${VIRTUAL_ENV_PROMPT:+\[\e[1;33m\](${VIRTUAL_ENV_PROMPT})\[\e[0m\] }'
+    _gp_nix='\[\e[1;36m\]$(__nix_tag)\[\e[0m\]'
+    _gp_hist='\!-\[\e[2;38m\]\W\[\e[0m\]'
+    GIT_PROMPT_START="$_gp_title$_gp_venv$_gp_nix$_gp_hist"
+    unset _gp_title _gp_venv _gp_nix _gp_hist
+    VIRTUAL_ENV_DISABLE_PROMPT=1
     source $HOME/.bash-git-prompt/gitprompt.sh
 fi
 
@@ -240,9 +260,6 @@ export FZF_DEFAULT_COMMAND='ag -l --hidden -g ""'
 # Initialize zoxide
 eval "$(zoxide init bash)"
 
-# Miscellaneous shell enhancements
-# Make ctrl-R work
-
 # Prompt always starts on new line
 get_column() {
   exec < /dev/tty
@@ -256,7 +273,8 @@ get_column() {
 }
 __configure_prompt() { if [ "$(get_column)" != 0 ]; then echo; fi }
 PROMPT_COMMAND="__configure_prompt;$PROMPT_COMMAND"
-export PROMPT_COMMAND=$(ruby -e "print ARGV[0].split(';').uniq.join(';')" $PROMPT_COMMAND)
+export PROMPT_COMMAND=$(ruby -e "print ARGV[0].split(';').uniq.join(';')" \
+    $PROMPT_COMMAND)
 
 # -------------------- History settings ---------------------------------------
 # don't put duplicate lines or lines starting with space in the history.
@@ -297,5 +315,7 @@ color_prompt=yes
 # in case someone wants to use this on a system without Ruby installed.
 export PATH=$(ruby -e "print ARGV[0].split(':').uniq.join(':')" $PATH)
 export PYTHONPATH=$(ruby -e "print ARGV[0].split(':').uniq.join(':')" $PYTHONPATH)
-# export PATH=$(echo -n $PATH | awk -v RS=: '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')
-# export PYTHONPATH=$(echo -n $PYTHONPATH | awk -v RS=: '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')
+# export PATH=$(echo -n $PATH | awk -v RS=: \
+#     '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')
+# export PYTHONPATH=$(echo -n $PYTHONPATH | awk -v RS=: \
+#     '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')

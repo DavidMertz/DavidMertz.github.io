@@ -28,6 +28,7 @@ default-jre
 tree-sitter-cli
 graphviz
 gnome-sushi
+build-essential
 ====================== Flatpak Installed Packages ======================
 Zen                                    1.24.3b
 Brave                                  1.100.59
@@ -70,9 +71,9 @@ Thunderbird ESR                        153.8.0esr
 Signal Desktop                         8.36.0
 VLC                                    3.0.24
 ====================== Snap Installed Packages =========================
-core22   20261022  3129   latest
+core22   20261106  3177   latest
 core24   20261022  2307   latest
-core26   20261023  750    latest
+core26   20261117  848    latest
 ponysay  3.0.3     141    latest
 snapd    2.78      28332  latest
 ====================== Cargo Installed Packages ========================
