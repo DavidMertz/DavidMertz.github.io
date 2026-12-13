@@ -1,0 +1,9 @@
+#!/bin/bash
+export ANTHROPIC_BASE_URL=http://192.168.0.16:11434
+export ANTHROPIC_AUTH_TOKEN=ollama
+export ANTHROPIC_MODEL=qwen3-coder-next
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=qwen3-coder-next
+export ANTHROPIC_DEFAULT_SONNET_MODEL=qwen3-coder-next
+export ANTHROPIC_DEFAULT_OPUS_MODEL=qwen3.6:27b-coding-bf16
+
+$HOME/.local/bin/claude "$@"

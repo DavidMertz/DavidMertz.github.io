@@ -1,0 +1,65 @@
+#!/bin/bash
+# modelcli — launch Claude Code against one of the available model proxies.
+#
+# Usage:
+#   modelcli              launch against the last-used backend
+#   modelcli m3           local Ollama proxy (192.168.0.16:11434)
+#   modelcli ca           RunPod ChangeAgent proxy
+# Aliases: ollama/local->m3; change-agent/changeagent->ca
+#
+# Tier mappings (haiku/sonnet/opus/small-fast) are set explicitly for each
+# backend so no tier silently falls back to the first-party Anthropic API.
+#
+# Small-fast tier (m3): qwen3-coder:30b was benchmarked against gpt-oss:20b
+# on 2026-12-13 (3 iters each of title/commit-JSON/tool-call/summarize, main
+# model resident). Equal reliability (12/12 both), but qwen was 2-7x faster
+# on short tasks: gpt-oss burns 40-100 hidden reasoning tokens even on
+# trivial prompts (think:false still reasons), while raw decode speed is a
+# wash (~95-110 tok/s both). Keep gpt-oss out of latency-critical tiers.
+
+set -euo pipefail
+
+STATE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/modelcli.last"
+
+backend=$(case "${1:-}" in
+    m3|ollama|local)             echo m3 ;;
+    ca|change-agent|changeagent) echo ca ;;
+    "") if [[ -f $STATE_FILE ]]; then
+            state=$(cat "$STATE_FILE")
+            case "$state" in
+                runpod)  echo ca ;;
+                ollama)  echo m3 ;;
+                ca|m3)   echo "$state" ;;
+                *)       echo ca ;;
+            esac
+        else
+            echo ca
+        fi ;;
+    *) echo "modelcli: unknown backend '$1' (use m3 or ca)" >&2; exit 2 ;;
+esac)
+
+mkdir -p "$(dirname "$STATE_FILE")"
+printf '%s\n' "$backend" > "$STATE_FILE"
+
+case "$backend" in
+    m3)
+        export ANTHROPIC_BASE_URL=http://192.168.0.16:11434
+        export ANTHROPIC_AUTH_TOKEN=ollama
+        export ANTHROPIC_MODEL=qwen3-coder-next
+        export ANTHROPIC_DEFAULT_HAIKU_MODEL=qwen3-coder:30b
+        export ANTHROPIC_DEFAULT_SONNET_MODEL=qwen3-coder-next
+        export ANTHROPIC_DEFAULT_OPUS_MODEL=qwen3.6:27b-coding-bf16
+        export ANTHROPIC_SMALL_FAST_MODEL=qwen3-coder:30b
+        ;;
+    ca)
+        export ANTHROPIC_BASE_URL=https://runpod-proxy-956966668285.us-central1.run.app
+        export ANTHROPIC_MODEL=ChangeAgent
+        export ANTHROPIC_AUTH_TOKEN=${ANTHROPIC_AUTH_TOKEN:-$(pass CHANGE_AGENT_TOKEN)}
+        export ANTHROPIC_DEFAULT_HAIKU_MODEL=ChangeAgent
+        export ANTHROPIC_DEFAULT_SONNET_MODEL=ChangeAgent
+        export ANTHROPIC_DEFAULT_OPUS_MODEL=ChangeAgent
+        export ANTHROPIC_SMALL_FAST_MODEL=ChangeAgent
+        ;;
+esac
+
+exec "$HOME/.local/bin/claude" "$@"
