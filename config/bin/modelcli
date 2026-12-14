@@ -4,7 +4,7 @@
 # Usage:
 #   modelcli              launch against the last-used backend (default: claude)
 #   modelcli -t qwen      use Qwen Code instead of Claude Code
-#   modelcli m3           local Ollama proxy (wired 192.168.50.2, else Wi-Fi 192.168.0.16)
+#   modelcli m3           Ollama proxy (wired 192.168.50.2, else Wi-Fi 192.168.0.16)
 #   modelcli ca           RunPod ChangeAgent proxy
 #   modelcli m3 [args]    pass additional args to the tool
 #   m3 [args...]          alias for modelcli m3
@@ -21,6 +21,10 @@
 # trivial prompts (think:false still reasons), while raw decode speed is a
 # wash (~95-110 tok/s both). Keep gpt-oss out of latency-critical tiers.
 # Opus tier (m3): qwen4:35b-a3b is used as the high-capacity model.
+#
+# Git commit/PR attribution is model-sensitive: a per-backend settings copy is
+# generated in ~/.cache and passed to Claude Code via --settings (block at the
+# end of this script); ~/.claude/settings.json itself is never modified.
 #
 # Four-model benchmark 2026-12-13 (/tmp/qwen-bench/bench.py, 4 tasks x 3 iters,
 # think:false, temp:0, steady-state): qwen3-coder:30b ~90-97 tok/s, qwen4:35b-a3b
@@ -56,17 +60,15 @@ while [[ $# -gt 0 ]]; do
             echo "       m3 [options] [tool-args...]   (m3 backend implied)"
             echo "       ca [options] [tool-args...]   (ca backend implied)"
             echo ""
-            echo "Launch Claude Code or Qwen Code against one of the available model proxies."
+            echo "Launch Claude Code or Qwen Code against a model server."
             echo ""
             echo "Options:"
             echo "  -h, --help     Show this help message and exit"
-            echo "  -t, --tool     Tool to use (claude or qwen, default: claude)"
-            echo "  -t<tool>       Shortcut for -t tool (e.g., -tqwen)"
-            echo "  --tool=<tool>  Alternative syntax for -t tool"
+            echo "  -t, --tool     Tool to use (claude or qwen)"
             echo ""
             echo "Backends:"
-            echo "  m3             Local Ollama proxy (wired 192.168.50.2, else Wi-Fi 192.168.0.16)"
-            echo "  ca             RunPod ChangeAgent proxy"
+            echo "  m3             Local Ollama proxy (wired 192.168.50.2)"
+            echo "  ca             ChangeAgent proxy"
             echo ""
             echo "Aliases:"
             echo "  ollama, local  -> m3"
@@ -74,7 +76,7 @@ while [[ $# -gt 0 ]]; do
             echo ""
             echo "If no backend is specified, uses the last-used backend."
             echo ""
-            echo "Tool arguments after the backend are passed to the tool (e.g., modelcli m3 --help)"
+            echo "Trailing arguments are passed along (e.g., modelcli m3 --resume)"
             exit 0
             ;;
         -t|--tool)
@@ -109,7 +111,6 @@ if [[ -z "$BACKEND" ]]; then
     if [[ -f $STATE_FILE ]]; then
         state=$(cat "$STATE_FILE")
         case "$state" in
-            runpod)  BACKEND="ca" ;;
             ollama)  BACKEND="m3" ;;
             ca|m3)   BACKEND="$state" ;;
             *)       BACKEND="ca" ;;
@@ -162,10 +163,10 @@ case "$BACKEND" in
         fi
         export ANTHROPIC_BASE_URL=http://$M3_HOST:11434
         export ANTHROPIC_AUTH_TOKEN=ollama
-        export ANTHROPIC_MODEL=qwen4:35b-a3b
+        export ANTHROPIC_MODEL=qwen3-coder-next
         export ANTHROPIC_DEFAULT_HAIKU_MODEL=qwen3-coder:30b
-        export ANTHROPIC_DEFAULT_SONNET_MODEL=qwen3-coder-next
-        export ANTHROPIC_DEFAULT_OPUS_MODEL=qwen4:35b-a3b
+        export ANTHROPIC_DEFAULT_SONNET_MODEL=qwen4:35b-a3b
+        export ANTHROPIC_DEFAULT_OPUS_MODEL=qwen3-coder-next
         export ANTHROPIC_SMALL_FAST_MODEL=qwen3-coder:30b
         # OpenAI-compatible env vars for Qwen Code
         export OPENAI_BASE_URL=http://$M3_HOST:11434/v1
@@ -188,5 +189,49 @@ case "$BACKEND" in
         ;;
 esac
 
+# Model-sensitive attribution. Claude Code injects the commit/PR attribution
+# line from the settings file it loads (attribution.commit / attribution.pr).
+# Generate a per-backend copy of the global settings — jq overlays the
+# attribution block onto the parsed file — and hand it over via --settings;
+# the global ~/.claude/settings.json is never modified. Regenerated on every
+# launch, so changing the model config below changes the attribution too.
+# Skipped for qwen (no --settings flag), without jq, or on any failure — a
+# launcher must not block a session.
+SETTINGS_ARGS=()
+if [[ $TOOL == claude ]]; then
+    ATTR_LINE=""
+    case "$BACKEND" in
+        # m3: the Ollama model modelcli configures for this session
+        m3) ATTR_LINE="Assisted-by: $ANTHROPIC_MODEL (via Claude Code CLI)" ;;
+        # ca: fixed line for the ChangeAgent proxy
+        ca) ATTR_LINE="Assisted-by: MinMax M3 (via Claude Code CLI)" ;;
+    esac
+    ATTR_SRC="$HOME/.claude/settings.json"
+    ATTR_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/modelcli.settings.$BACKEND.json"
+    ATTR_FILTER='.attribution = ((.attribution // {}) + {commit: $line, pr: $line})'
+    if [[ -n $ATTR_LINE ]] && command -v jq &>/dev/null; then
+        if [[ -f $ATTR_SRC ]]; then
+            if jq --arg line "$ATTR_LINE" "$ATTR_FILTER" "$ATTR_SRC" \
+                    > "$ATTR_FILE.tmp" 2>/dev/null; then
+                mv "$ATTR_FILE.tmp" "$ATTR_FILE"
+                SETTINGS_ARGS=(--settings "$ATTR_FILE")
+            else
+                rm -f "$ATTR_FILE.tmp"
+                echo -n "modelcli: warning: $ATTR_SRC is not readable JSON; " >&2
+                echo "launching without attribution settings" >&2
+            fi
+        elif jq --arg line "$ATTR_LINE" "$ATTR_FILTER" <<< '{}' > "$ATTR_FILE"; then
+            # No global settings file to copy; an attribution-only file suffices.
+            SETTINGS_ARGS=(--settings "$ATTR_FILE")
+        else
+            echo -n "modelcli: warning: attribution settings not generated; " >&2
+            echo "launching without it" >&2
+        fi
+    elif [[ -n $ATTR_LINE ]]; then
+        echo -n "modelcli: warning: jq not found; " >&2
+        echo "launching without attribution settings" >&2
+    fi
+fi
+
 # Execute tool with collected args
-exec "$TOOL_EXE" "${TOOL_ARGS[@]}"
+exec "$TOOL_EXE" "${SETTINGS_ARGS[@]}" "${TOOL_ARGS[@]}"

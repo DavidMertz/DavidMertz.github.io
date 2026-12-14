@@ -138,7 +138,7 @@ alias postcat='catalist-rds-postgres'
 alias redshift='ssh ubuntu@52.39.136.106'
 
 # SSH shortcuts
-BOT_LOCAL="192.168.0.105"
+BOT_LOCAL="192.168.50.2"
 alias ada-prod='ssh ubuntu@instance.ada.seiu.org'
 alias ada-test='ssh ubuntu@instance.test.ada.dsa.seiu.org'
 alias ada-staging='ssh ubuntu@instance.staging.ada.dsa.seiu.org'
@@ -276,6 +276,12 @@ PROMPT_COMMAND="__configure_prompt;$PROMPT_COMMAND"
 export PROMPT_COMMAND=$(ruby -e "print ARGV[0].split(';').uniq.join(';')" \
     $PROMPT_COMMAND)
 
+# Qwen Code PATH
+export PATH='/home/dmertz/.local/bin':$PATH
+
+# Marimo shell completions
+eval "$(_MARIMO_COMPLETE=bash_source marimo)"
+
 # -------------------- History settings ---------------------------------------
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
@@ -320,6 +326,3 @@ export PYTHONPATH=$(ruby -e "print ARGV[0].split(':').uniq.join(':')" $PYTHONPAT
 # export PYTHONPATH=$(echo -n $PYTHONPATH | awk -v RS=: \
 #     '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')
 
-# Qwen Code PATH block begin
-export PATH='/home/dmertz/.local/bin':$PATH
-# Qwen Code PATH block end
