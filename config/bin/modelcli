@@ -4,7 +4,7 @@
 # Usage:
 #   modelcli              launch against the last-used backend (default: claude)
 #   modelcli -t qwen      use Qwen Code instead of Claude Code
-#   modelcli m3           local Ollama proxy (192.168.0.16:11434)
+#   modelcli m3           local Ollama proxy (wired 192.168.50.2, else Wi-Fi 192.168.0.16)
 #   modelcli ca           RunPod ChangeAgent proxy
 #   modelcli m3 [args]    pass additional args to the tool
 #   m3 [args...]          alias for modelcli m3
@@ -65,7 +65,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --tool=<tool>  Alternative syntax for -t tool"
             echo ""
             echo "Backends:"
-            echo "  m3             Local Ollama proxy (192.168.0.16:11434)"
+            echo "  m3             Local Ollama proxy (wired 192.168.50.2, else Wi-Fi 192.168.0.16)"
             echo "  ca             RunPod ChangeAgent proxy"
             echo ""
             echo "Aliases:"
@@ -152,8 +152,15 @@ esac
 # Set environment variables based on backend and tool
 case "$BACKEND" in
     m3)
-        # Ollama at 192.168.0.16:11434 (supports both Anthropic and OpenAI compatible APIs)
-        export ANTHROPIC_BASE_URL=http://192.168.0.16:11434
+        # Ollama proxy (supports both Anthropic and OpenAI compatible APIs).
+        # Prefer the direct ethernet link (this host's eno1 <-> the Mac's en0,
+        # static 192.168.50.0/24 since 2026-12-13); fall back to the Wi-Fi LAN
+        # address when the cable is unplugged or Ollama is unreachable there.
+        M3_HOST=192.168.50.2
+        if ! timeout 2 bash -c "exec 3<>/dev/tcp/$M3_HOST/11434" 2>/dev/null; then
+            M3_HOST=192.168.0.16
+        fi
+        export ANTHROPIC_BASE_URL=http://$M3_HOST:11434
         export ANTHROPIC_AUTH_TOKEN=ollama
         export ANTHROPIC_MODEL=qwen4:35b-a3b
         export ANTHROPIC_DEFAULT_HAIKU_MODEL=qwen3-coder:30b
@@ -161,7 +168,7 @@ case "$BACKEND" in
         export ANTHROPIC_DEFAULT_OPUS_MODEL=qwen4:35b-a3b
         export ANTHROPIC_SMALL_FAST_MODEL=qwen3-coder:30b
         # OpenAI-compatible env vars for Qwen Code
-        export OPENAI_BASE_URL=http://192.168.0.16:11434/v1
+        export OPENAI_BASE_URL=http://$M3_HOST:11434/v1
         export OPENAI_API_KEY=dummy
         export QWEN_MODEL=qwen4:35b-a3b
         ;;
