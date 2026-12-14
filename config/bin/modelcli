@@ -67,7 +67,7 @@ while [[ $# -gt 0 ]]; do
             echo "  -t, --tool     Tool to use (claude or qwen)"
             echo ""
             echo "Backends:"
-            echo "  m3             Local Ollama proxy (wired 192.168.50.2)"
+            echo "  m3             Local (ethernet) Ollama proxy"
             echo "  ca             ChangeAgent proxy"
             echo ""
             echo "Aliases:"
