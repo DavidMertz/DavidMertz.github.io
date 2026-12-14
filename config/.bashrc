@@ -319,3 +319,7 @@ export PYTHONPATH=$(ruby -e "print ARGV[0].split(':').uniq.join(':')" $PYTHONPAT
 #     '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')
 # export PYTHONPATH=$(echo -n $PYTHONPATH | awk -v RS=: \
 #     '!($0 in a) {a[$0]; printf("%s%s", length(a) > 1 ? ":" : "", $0)}')
+
+# Qwen Code PATH block begin
+export PATH='/home/dmertz/.local/bin':$PATH
+# Qwen Code PATH block end

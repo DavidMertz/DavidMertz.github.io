@@ -1,10 +1,14 @@
 #!/bin/bash
-# modelcli — launch Claude Code against one of the available model proxies.
+# modelcli — launch Claude Code or Qwen Code against one of the available model proxies.
 #
 # Usage:
-#   modelcli              launch against the last-used backend
+#   modelcli              launch against the last-used backend (default: claude)
+#   modelcli -t qwen      use Qwen Code instead of Claude Code
 #   modelcli m3           local Ollama proxy (192.168.0.16:11434)
 #   modelcli ca           RunPod ChangeAgent proxy
+#   modelcli m3 [args]    pass additional args to the tool
+#   m3 [args...]          alias for modelcli m3
+#   ca [args...]          alias for modelcli ca
 # Aliases: ollama/local->m3; change-agent/changeagent->ca
 #
 # Tier mappings (haiku/sonnet/opus/small-fast) are set explicitly for each
@@ -16,42 +20,153 @@
 # on short tasks: gpt-oss burns 40-100 hidden reasoning tokens even on
 # trivial prompts (think:false still reasons), while raw decode speed is a
 # wash (~95-110 tok/s both). Keep gpt-oss out of latency-critical tiers.
+# Opus tier (m3): qwen4:35b-a3b is used as the high-capacity model.
+#
+# Four-model benchmark 2026-12-13 (/tmp/qwen-bench/bench.py, 4 tasks x 3 iters,
+# think:false, temp:0, steady-state): qwen3-coder:30b ~90-97 tok/s, qwen4:35b-a3b
+# ~79-103, qwen3-coder-next ~81-82, qwen3.6:27b-coding-bf16 ~13. All 12/12 pass.
+# The A3B-class MoE/hybrid models are speed-interchangeable; tiers differentiate
+# on capability (qwen3-coder fast/narrow -> small-fast+haiku; qwen3-coder-next
+# biggest/cleanest, no thinking -> sonnet; qwen4 newest, vision+thinking, 1M ctx
+# -> default+opus). qwen3.6:27b-coding-bf16 is a Q4-vs-bf16 precision specialist
+# at 7x slower decode - keep out of latency-critical tiers. Note: Ollama metadata
+# for qwen4:35b-a3b reports 56.8B total params (tag's "35b" is a mislabel; ~3B
+# active). qwen3-coder-next is a hybrid SSM+MoE (79.7B total, 10/512 experts,
+# full attention every 4th layer) with the best TTFT.
 
 set -euo pipefail
 
 STATE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/modelcli.last"
+TOOL_STATE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/modelcli.tool"
 
-backend=$(case "${1:-}" in
-    m3|ollama|local)             echo m3 ;;
-    ca|change-agent|changeagent) echo ca ;;
-    "") if [[ -f $STATE_FILE ]]; then
-            state=$(cat "$STATE_FILE")
-            case "$state" in
-                runpod)  echo ca ;;
-                ollama)  echo m3 ;;
-                ca|m3)   echo "$state" ;;
-                *)       echo ca ;;
-            esac
-        else
-            echo ca
-        fi ;;
-    *) echo "modelcli: unknown backend '$1' (use m3 or ca)" >&2; exit 2 ;;
-esac)
+# Detect if called via m3/ca symlink (symlink name implies the backend)
+SYMLINK_NAME=$(basename "$0")
+BACKEND=""
+TOOL="claude"
+TOOL_ARGS=()
+
+if [[ "$SYMLINK_NAME" != "modelcli" ]]; then
+    BACKEND="$SYMLINK_NAME"   # backend implied by invocation name; all
+fi                            # positionals below become tool args
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help)
+            echo "Usage: modelcli [options] [backend] [tool-args...]"
+            echo "       m3 [options] [tool-args...]   (m3 backend implied)"
+            echo "       ca [options] [tool-args...]   (ca backend implied)"
+            echo ""
+            echo "Launch Claude Code or Qwen Code against one of the available model proxies."
+            echo ""
+            echo "Options:"
+            echo "  -h, --help     Show this help message and exit"
+            echo "  -t, --tool     Tool to use (claude or qwen, default: claude)"
+            echo "  -t<tool>       Shortcut for -t tool (e.g., -tqwen)"
+            echo "  --tool=<tool>  Alternative syntax for -t tool"
+            echo ""
+            echo "Backends:"
+            echo "  m3             Local Ollama proxy (192.168.0.16:11434)"
+            echo "  ca             RunPod ChangeAgent proxy"
+            echo ""
+            echo "Aliases:"
+            echo "  ollama, local  -> m3"
+            echo "  change-agent, changeagent -> ca"
+            echo ""
+            echo "If no backend is specified, uses the last-used backend."
+            echo ""
+            echo "Tool arguments after the backend are passed to the tool (e.g., modelcli m3 --help)"
+            exit 0
+            ;;
+        -t|--tool)
+            TOOL="$2"
+            shift 2
+            ;;
+        -t*)
+            TOOL="${1#-t}"
+            shift
+            ;;
+        --tool=*)
+            TOOL="${1#--tool=}"
+            shift
+            ;;
+        *)
+            # Non-option argument; for plain modelcli the first one names the
+            # backend, otherwise (symlink invocation or later positionals) it
+            # is passed through to the tool.
+            if [[ -z "$BACKEND" ]]; then
+                BACKEND="$1"
+            else
+                TOOL_ARGS+=("$1")
+            fi
+            shift
+            ;;
+    esac
+done
+
+# Determine backend from parsed backend string (or use symlink default)
+if [[ -z "$BACKEND" ]]; then
+    # Default from state file
+    if [[ -f $STATE_FILE ]]; then
+        state=$(cat "$STATE_FILE")
+        case "$state" in
+            runpod)  BACKEND="ca" ;;
+            ollama)  BACKEND="m3" ;;
+            ca|m3)   BACKEND="$state" ;;
+            *)       BACKEND="ca" ;;
+        esac
+    else
+        BACKEND="ca"
+    fi
+fi
+
+# Validate backend
+case "$BACKEND" in
+    m3|ollama|local)
+        BACKEND="m3"
+        ;;
+    ca|change-agent|changeagent)
+        BACKEND="ca"
+        ;;
+    *)
+        echo "modelcli: unknown backend '$BACKEND' (use m3 or ca)" >&2; exit 2
+        ;;
+esac
 
 mkdir -p "$(dirname "$STATE_FILE")"
-printf '%s\n' "$backend" > "$STATE_FILE"
+printf '%s\n' "$BACKEND" > "$STATE_FILE"
+printf '%s\n' "$TOOL" > "$TOOL_STATE_FILE"
 
-case "$backend" in
+# Determine which tool executable to use
+case "$TOOL" in
+    claude)
+        TOOL_EXE="$HOME/.local/bin/claude"
+        ;;
+    qwen)
+        TOOL_EXE="$HOME/.local/bin/qwen"
+        ;;
+    *)
+        echo "modelcli: unknown tool '$TOOL' (use claude or qwen)" >&2; exit 2
+        ;;
+esac
+
+# Set environment variables based on backend and tool
+case "$BACKEND" in
     m3)
+        # Ollama at 192.168.0.16:11434 (supports both Anthropic and OpenAI compatible APIs)
         export ANTHROPIC_BASE_URL=http://192.168.0.16:11434
         export ANTHROPIC_AUTH_TOKEN=ollama
-        export ANTHROPIC_MODEL=qwen3-coder-next
+        export ANTHROPIC_MODEL=qwen4:35b-a3b
         export ANTHROPIC_DEFAULT_HAIKU_MODEL=qwen3-coder:30b
         export ANTHROPIC_DEFAULT_SONNET_MODEL=qwen3-coder-next
-        export ANTHROPIC_DEFAULT_OPUS_MODEL=qwen3.6:27b-coding-bf16
+        export ANTHROPIC_DEFAULT_OPUS_MODEL=qwen4:35b-a3b
         export ANTHROPIC_SMALL_FAST_MODEL=qwen3-coder:30b
+        # OpenAI-compatible env vars for Qwen Code
+        export OPENAI_BASE_URL=http://192.168.0.16:11434/v1
+        export OPENAI_API_KEY=dummy
+        export QWEN_MODEL=qwen4:35b-a3b
         ;;
     ca)
+        # RunPod ChangeAgent proxy
         export ANTHROPIC_BASE_URL=https://runpod-proxy-956966668285.us-central1.run.app
         export ANTHROPIC_MODEL=ChangeAgent
         export ANTHROPIC_AUTH_TOKEN=${ANTHROPIC_AUTH_TOKEN:-$(pass CHANGE_AGENT_TOKEN)}
@@ -59,7 +174,12 @@ case "$backend" in
         export ANTHROPIC_DEFAULT_SONNET_MODEL=ChangeAgent
         export ANTHROPIC_DEFAULT_OPUS_MODEL=ChangeAgent
         export ANTHROPIC_SMALL_FAST_MODEL=ChangeAgent
+        # OpenAI-compatible env vars for Qwen Code
+        export OPENAI_BASE_URL=https://runpod-proxy-956966668285.us-central1.run.app/v1
+        export OPENAI_API_KEY=${OPENAI_API_KEY:-$(pass CHANGE_AGENT_TOKEN)}
+        export QWEN_MODEL=ChangeAgent
         ;;
 esac
 
-exec "$HOME/.local/bin/claude" "$@"
+# Execute tool with collected args
+exec "$TOOL_EXE" "${TOOL_ARGS[@]}"

@@ -1,8 +1,0 @@
-#!/bin/bash
-export ANTHROPIC_BASE_URL=https://runpod-proxy-956966668285.us-central1.run.app
-export ANTHROPIC_MODEL=ChangeAgent
-export ANTHROPIC_SMALL_FAST_MODEL=ChangeAgent
-export ANTHROPIC_DEFAULT_HAIKU_MODEL=ChangeAgent
-export ANTHROPIC_AUTH_TOKEN=${ANTHROPIC_AUTH_TOKEN:-$(pass CHANGE_AGENT_TOKEN)}
-
-$HOME/.local/bin/claude "$@"
