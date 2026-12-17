@@ -1,5 +1,6 @@
 # ~/.bashrc: executed by bash(1) for non-login shells.
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
+# for examples
 
 # ------------ Enable `nix` commands for environment isolation ----------------
 # Install nix if not present
@@ -210,20 +211,28 @@ ada-env() {
 }
 cleaning() {
     deactivate 2>/dev/null # Might be in another venv
-    source $HOME/.bashrc
+    local old_dir="$PWD"
     cd $HOME/git/cleaning-data
     uv sync
     source .venv/bin/activate
-    export PYTHONPATH=$(ruby -e "print ARGV[0].split(':').uniq.join(':')" $PYTHONPATH)
+    source $HOME/bin/nix-env/bashrc
     nix develop
+    cd "$old_dir"
+}
+develop() {
+    local old_dir="$PWD"
+    cd $HOME/bin/nix-env
+    nix develop
+    cd "$old_dir"
 }
 
-# Show [nix] tag in prompt when inside a nix develop shell named nix-shell-env
-__nix_tag() { [[ "${name:-}" == *nix* ]] && echo '[nix] '; }
+# Show [nix] tag in prompt when inside a nix develop shell
+__nix_tag() {
+    [[ "${name:-}" == *nix* ]] && echo '[nix] '
+}
 
 # Bash-git-prompt
 if [ -f "$HOME/.bash-git-prompt/gitprompt.sh" ]; then
-    GIT_PROMPT_ONLY_IN_REPO=1
     GIT_PROMPT_END="\[\e[0m\e[1;37m\]\n%\[\e[0m\] "
     _gp_title='\[\e]2; \w (\u)\a\]'
     _gp_venv='${VIRTUAL_ENV_PROMPT:+\[\e[1;33m\](${VIRTUAL_ENV_PROMPT})\[\e[0m\] }'

@@ -1,0 +1,33 @@
+# Unalias nix shell wrappers to use actual executables directly
+unalias bat 2>/dev/null || true
+unalias betterleaks 2>/dev/null || true
+unalias chafa 2>/dev/null || true
+unalias cloc 2>/dev/null || true
+unalias dust 2>/dev/null || true
+unalias fastfetch 2>/dev/null || true
+unalias go 2>/dev/null || true
+unalias gum 2>/dev/null || true
+unalias java 2>/dev/null || true
+unalias lazygit 2>/dev/null || true
+unalias links 2>/dev/null || true
+unalias lynx 2>/dev/null || true
+unalias nvim 2>/dev/null || true
+unalias pandoc 2>/dev/null || true
+unalias ruby 2>/dev/null || true
+unalias shellcheck 2>/dev/null || true
+unalias stylua 2>/dev/null || true
+unalias tldr 2>/dev/null || true
+unalias zig 2>/dev/null || true
+
+# Change some variables not to use `nix shell` versions
+export EDITOR=nvim
+export GIT_PAGER='bat -p'
+
+# Actual aliases
+alias fetch=fastfetch
+alias ls=eza
+alias lh='eza -laGh --time-style=long-iso --no-user'
+alias ll='eza -laB'
+alias nv=nvim
+alias nvs='nvim -S'
+alias tree='eza -T -L2'

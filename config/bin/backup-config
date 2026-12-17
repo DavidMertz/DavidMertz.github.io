@@ -7,7 +7,6 @@ rsync -av --delete "$HOME"/bin "$HOME"/git/DavidMertz.github.io/config/
 rsync -av --delete "$HOME"/.bash-git-prompt "$HOME"/git/DavidMertz.github.io/config/
 
 cp -v "$HOME"/.bashrc "$HOME"/git/DavidMertz.github.io/config
-cp -v "$HOME"/.bashrc.pre-nix "$HOME"/git/DavidMertz.github.io/config
 
 "$HOME"/bin/package-installs > "$HOME"/git/DavidMertz.github.io/config/package-installs.txt
 
