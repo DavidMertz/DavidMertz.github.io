@@ -77,7 +77,7 @@ core26   20261117  848    latest
 ponysay  3.0.3     141    latest
 snapd    2.78      28332  latest
 ====================== Cargo Installed Packages ========================
-csvlens v0.14.0:
+csvlens v0.15.1:
 fd-find v10.3.0:
 tree-sitter-cli v0.26.10:
 yazi-build v0.1.8:

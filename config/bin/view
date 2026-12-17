@@ -1,6 +1,22 @@
 #!/bin/bash
 bat='nix shell --offline nixpkgs#bat --command bat'
 chafa='nix shell nixpkgs#chafa --command chafa'
+uchardet='nix shell nixpkgs#uchardet --command uchardet'
+
+# csvlens only reads UTF-8; transcode files in other charsets on the fly
+csvlens_any() {
+    local f=$1 opt=$2 enc charset
+    enc=$(file -b --mime-encoding "$f")
+    case $enc in
+        us-ascii|utf-8)
+            csvlens --color-columns $opt "$f" ;;
+        *)
+            charset=$($uchardet <"$f" 2>/dev/null)
+            [[ -z $charset || $charset == ASCII ]] && charset=CP1252
+            echo "view: '$f' is $enc, transcoding from $charset to UTF-8" >&2
+            iconv -f "$charset" -c -t UTF-8 "$f" | csvlens --color-columns $opt -- ;;
+    esac
+}
 
 if [[ $1 == *.md ]]; then
     glow -t "$1"
@@ -9,9 +25,9 @@ elif [[ $1 == *.pdf ]]; then
 elif [[ $1 == *.zip ]]; then
     unzip -l "$1" | command less
 elif [[ $1 == *.csv ]]; then
-    csvlens --color-columns "$1"
+    csvlens_any "$1"
 elif [[ $1 == *.tsv ]]; then
-    csvlens --color-columns -t "$1"
+    csvlens_any "$1" -t
 elif [[ $1 == *.png ]]; then
     $chafa "$1"
 elif [[ $1 == *.gif ]]; then

@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Activate the Home Manager 'developer' configuration
+# Usage: develop [command]
+#   Commands: switch, build, generations, edit, remove-generations
+#   Without command: performs a dry-run of switch
+
+set -e
+
+CONFIG_DIR="$HOME/.config/home-manager"
+CONFIG_NAME="developer"
+
+if [ ! -d "$CONFIG_DIR" ]; then
+    echo "Error: Home Manager developer configuration not found at $CONFIG_DIR" >&2
+    exit 1
+fi
+
+# Function to show usage
+usage() {
+    echo "Usage: $0 [command] [options]"
+    echo ""
+    echo "Commands:"
+    echo "  activate       Build and activate the developer configuration"
+    echo "  switch         Build and activate the developer configuration"
+    echo "  switch -b EXT  Build and activate with backup (e.g., -b .backup)"
+    echo "  deactivate     Restore environment from ~/.bashrc.pre-nix"
+    echo "  exit           Alias for deactivate"
+    echo "  build          Build the configuration without activating"
+    echo "  generations    List all generations"
+    echo "  edit           Edit the configuration file"
+    echo "  help           Show this help message"
+    echo ""
+    echo "Examples:"
+    echo "  $0               # Dry-run (shows what would change)"
+    echo "  $0 activate      # Activate the configuration"
+    echo "  $0 switch        # Activate the configuration"
+    echo "  $0 switch -b .backup  # Activate with backup of existing files"
+    echo "  $0 deactivate    # Restore environment from ~/.bashrc.pre-nix"
+    echo "  $0 exit          # Alias for deactivate"
+    echo "  $0 build         # Just build, don't activate"
+    echo "  $0 generations   # List generations"
+    echo "  $0 edit          # Edit configuration in \$EDITOR"
+}
+
+# Parse command and options
+COMMAND="${1:-dry-run}"
+shift || true
+
+# Handle help
+if [ "$COMMAND" = "help" ] || [ "$COMMAND" = "-h" ] || [ "$COMMAND" = "--help" ]; then
+    usage
+    exit 0
+fi
+
+# Build the nix run command
+HM_NIX_RUN="nix run /home/dmertz/.config/home-manager#homeConfigurations.$CONFIG_NAME.activationPackage"
+
+# Check if --dry-run is in the arguments
+DRY_RUN=false
+for arg in "$@"; do
+    if [ "$arg" = "--dry-run" ]; then
+        DRY_RUN=true
+        break
+    fi
+done
+
+# Filter out Home Manager activation messages
+filter_hm_output() {
+    grep -v "^Starting Home Manager activation"
+}
+
+case "$COMMAND" in
+    dry-run)
+        echo "Dry-run: showing what would change..."
+        $HM_NIX_RUN -- switch --dry-run "$@" 2>&1 | filter_hm_output
+        ;;
+    activate|switch)
+        if $DRY_RUN; then
+            echo "Dry-run: showing what would change..."
+            $HM_NIX_RUN -- switch --dry-run "$@" 2>&1 | filter_hm_output
+        else
+            echo "Activating developer configuration..."
+            $HM_NIX_RUN -- switch "$@"
+        fi
+        ;;
+    deactivate|exit)
+        # Restore environment from ~/.bashrc.pre-nix
+        if [ -f "$HOME/.bashrc.pre-nix" ]; then
+            echo "Restoring environment from ~/.bashrc.pre-nix..."
+            # Remove the symlink if it exists
+            if [[ -L "$HOME/.bashrc" ]]; then
+                rm "$HOME/.bashrc"
+            fi
+            # Backup current .bashrc if it exists (not a symlink)
+            if [[ -f "$HOME/.bashrc" ]] && [[ ! -L "$HOME/.bashrc" ]]; then
+                cp "$HOME/.bashrc" "$HOME/.bashrc.home-manager-backup" 2>/dev/null || true
+            fi
+            # Restore from pre-nix version
+            cp "$HOME/.bashrc.pre-nix" "$HOME/.bashrc"
+            # Reload bashrc
+            source "$HOME/.bashrc"
+            echo "Environment restored from ~/.bashrc.pre-nix"
+        else
+            echo "Error: ~/.bashrc.pre-nix not found" >&2
+            exit 1
+        fi
+        ;;
+    build)
+        # For build command, use nix build directly (dry-run is default)
+        echo "Building developer configuration..."
+        nix build /home/dmertz/.config/home-manager#homeConfigurations.$CONFIG_NAME.activationPackage "$@"
+        ;;
+    generations)
+        # Use home-manager generations command directly
+        nix run nixpkgs#home-manager -- -f "$CONFIG_DIR" generations "$@"
+        ;;
+    edit)
+        $HM_NIX_RUN -- edit "$@"
+        ;;
+    remove-generations)
+        $HM_NIX_RUN -- remove-generations "$@"
+        ;;
+    *)
+        echo "Unknown command: $COMMAND" >&2
+        usage >&2
+        exit 1
+        ;;
+esac

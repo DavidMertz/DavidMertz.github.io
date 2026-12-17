@@ -1,12 +1,5 @@
 # ~/.bashrc: executed by bash(1) for non-login shells.
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
-# for examples
-
-# If not running interactively, don't do anything
-case $- in
-    *i*) ;;
-      *) return;;
-esac
 
 # ------------ Enable `nix` commands for environment isolation ----------------
 # Install nix if not present
@@ -278,9 +271,6 @@ export PROMPT_COMMAND=$(ruby -e "print ARGV[0].split(';').uniq.join(';')" \
 
 # Qwen Code PATH
 export PATH='/home/dmertz/.local/bin':$PATH
-
-# Marimo shell completions
-eval "$(_MARIMO_COMPLETE=bash_source marimo)"
 
 # -------------------- History settings ---------------------------------------
 # don't put duplicate lines or lines starting with space in the history.

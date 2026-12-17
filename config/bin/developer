@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# developer - Switch in and out of Nix home-manager configurations
+#
+# Usage: developer <command>
+#   Commands:
+#     activate    Load the nix home-manager managed environment
+#     deactivate  Restore the unmanaged (original) environment
+#     help        Show this help message
+#
+# The script maintains two states:
+#   - Managed:  ~/.bashrc -> ~/.bashrc.home-manager (from Nix)
+#   - Unmanaged: ~/.bashrc -> ~/.bashrc.pre-nix (original backup)
+
+set -e
+
+# File paths
+MANAGED_BASHRC="$HOME/.bashrc.home-manager"
+PRE_NIX_BASHRC="$HOME/.bashrc.pre-nix"
+CURRENT_BASHRC="$HOME/.bashrc"
+BACKUP_BASHRC="$HOME/.bashrc.nix-backup"
+
+# Ensure backup files exist
+ensure_backups() {
+    if [[ ! -f "$PRE_NIX_BASHRC" ]]; then
+        echo "Error: $PRE_NIX_BASHRC not found. Please create a backup of your original .bashrc." >&2
+        exit 1
+    fi
+
+    if [[ ! -f "$MANAGED_BASHRC" ]]; then
+        echo "Error: $MANAGED_BASHRC not found. Run 'home-manager switch' first." >&2
+        exit 1
+    fi
+}
+
+# Check if currently in managed state
+is_managed() {
+    [[ -L "$CURRENT_BASHRC" ]] && [[ "$(readlink "$CURRENT_BASHRC")" == *".bashrc.home-manager"* ]]
+}
+
+# Show usage
+usage() {
+    cat << 'EOF'
+Usage: developer <command>
+
+Commands:
+  activate    Load the nix home-manager managed environment
+  deactivate  Restore the unmanaged (original) environment
+  help        Show this help message
+
+Examples:
+  developer activate    # Switch to nix-managed environment
+  developer deactivate  # Switch to original unmanaged environment
+
+The developer script manages your .bashrc between two states:
+  - Managed: Uses ~/.bashrc.home-manager (from Nix home-manager)
+  - Unmanaged: Uses ~/.bashrc.pre-nix (your original configuration)
+
+When activating:
+  - The current .bashrc is backed up if not already a symlink
+  - A symlink to the managed .bashrc is created
+  - The managed .bashrc sources .bashrc.pre-nix and adds nix aliases
+
+When deactivating:
+  - The symlink is removed
+  - .bashrc is restored from .bashrc.pre-nix (if no backup exists)
+  - Or from the last backup if .bashrc.pre-nix is unavailable
+EOF
+}
+
+# Activate managed environment
+activate() {
+    ensure_backups
+
+    echo "Activating nix home-manager environment..."
+
+    # If current .bashrc is not a symlink, create a backup
+    if [[ ! -L "$CURRENT_BASHRC" ]]; then
+        echo "  Creating backup of current .bashrc..."
+        cp "$CURRENT_BASHRC" "$BACKUP_BASHRC"
+    fi
+
+    # Remove existing symlink if it points to something else
+    if [[ -L "$CURRENT_BASHRC" ]]; then
+        rm "$CURRENT_BASHRC"
+    fi
+
+    # Create symlink to managed bashrc
+    ln -sf "$MANAGED_BASHRC" "$CURRENT_BASHRC"
+
+    # Reload bashrc in current shell
+    echo "  Reloading .bashrc..."
+    source "$CURRENT_BASHRC" || true
+
+    echo "Successfully activated nix home-manager environment."
+}
+
+# Deactivate managed environment
+deactivate() {
+    echo "Deactivating nix home-manager environment..."
+
+    # If we have a backup, restore from it (more recent than pre-nix)
+    if [[ -f "$BACKUP_BASHRC" ]]; then
+        echo "  Restoring from backup: $BACKUP_BASHRC"
+        # Remove symlink first
+        if [[ -L "$CURRENT_BASHRC" ]]; then
+            rm "$CURRENT_BASHRC"
+        fi
+        cp "$BACKUP_BASHRC" "$CURRENT_BASHRC"
+    else
+        # Fall back to pre-nix version
+        echo "  Restoring from pre-nix version: $PRE_NIX_BASHRC"
+        if [[ -L "$CURRENT_BASHRC" ]]; then
+            rm "$CURRENT_BASHRC"
+        fi
+        cp "$PRE_NIX_BASHRC" "$CURRENT_BASHRC"
+    fi
+
+    # Reload bashrc in current shell
+    echo "  Reloading .bashrc..."
+    source "$CURRENT_BASHRC" || true
+
+    echo "Successfully deactivated nix home-manager environment."
+}
+
+# Main command handling
+COMMAND="${1:-help}"
+
+case "$COMMAND" in
+    activate|switch)
+        activate
+        ;;
+    deactivate|exit)
+        deactivate
+        ;;
+    help|--help|-h)
+        usage
+        ;;
+    *)
+        echo "Unknown command: $COMMAND" >&2
+        echo "Run 'developer help' for usage information." >&2
+        exit 1
+        ;;
+esac
