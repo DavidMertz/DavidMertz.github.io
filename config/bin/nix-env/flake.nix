@@ -22,18 +22,20 @@
         lynx
         neovim
         pandoc
+        speedtest-cli
         tealdeer
+        toilet
       ];
 
       # Common CLI utilities
       cliUtils = with pkgs; [
+	cloc
         curl
         fd
         git
         htop
         jq
         ripgrep
-        taskwarrior3
         tig
         wget
       ];
@@ -41,9 +43,10 @@
       # Development tools
       devTools = with pkgs; [
         betterleaks
-        docker
         go
+        graphviz
         jre
+        nasm
         nodejs
         podman
         python3
@@ -51,6 +54,7 @@
         ruff
         shellcheck
         stylua
+        universal-ctags
         zig
       ];
 

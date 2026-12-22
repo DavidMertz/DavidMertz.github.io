@@ -1,74 +1,47 @@
 ====================== Apt Installed Packages ==========================
-podman
-libreoffice-style-breeze
-libsoup-3.0-0
+uuid
 getmail6
 notmuch
-mailutils
 mutt
-uuid
-speedtest-cli
-universal-ctags
-filezilla
-plocate
-vim
-nasm
-boxes
-lxqt
-kde-standard
-libarchive-tools
+libsoup-3.0-0
 rustup
 snapd
 zoxide
-xsltproc
-docbook-xsl
-meld
-gum
-default-jre
-tree-sitter-cli
-graphviz
-gnome-sushi
+vim
+plocate
 build-essential
+./OpenKeep-linux-amd64.deb
 ====================== Flatpak Installed Packages ======================
-Zen                                    1.24.3b
-Brave                                  1.100.59
+Zen                                    1.27.1b
+Brave                                  1.101.67
 Pinta                                  3.1.2
 Slack                                  4.53.280
-System Monitor                         0.2.10
-Tweaks                                 0.2.6
-Examine                                2.0.0
+System Monitor                         0.3.0
+Tweaks                                 0.2.7
+Examine                                3.0.0
 Weather                                0.3.0
-Freedesktop Platform                   freedesktop-sdk-24.08.37
-Freedesktop Platform                   freedesktop-sdk-25.08.20
-Freedesktop Platform                   freedesktop-sdk-26.08.4
-i386                                   
+Freedesktop Platform                   freedesktop-sdk-25.08.21
+Freedesktop Platform                   freedesktop-sdk-26.08.6
 Mesa                                   26.1.8
 Mesa (Extra)                           26.1.8
-Mesa                                   26.2.7
-Mesa (Extra)                           26.2.7
-Mesa                                   26.2.5
-Mesa (Extra)                           26.2.5
+Mesa                                   26.2.8
+Mesa (Extra)                           26.2.8
+Mesa                                   26.2.8
+Mesa (Extra)                           26.2.8
 AMD AMF driver                         
 Codecs Extra Extension                 
-Codecs Extra Extension                 
-openh264                               2.5.1
 Freedesktop SDK                        freedesktop-sdk-24.08.37
 Calculator                             51.1
-GNOME Application Platform version 49  
-GNOME Application Platform version 50  
 GNOME Application Platform version 51  
 adw-gtk3 GTK Theme                     6.5
 adw-gtk3 GTK Theme                     6.5
 KDE Application Platform               
 KDE Application Platform               
-KDE Application Platform               
-KDE Application Platform               
-KDE Application Platform               
-ISO Image Writer                       26.08.3
-Konsole                                26.08.3
-KTorrent                               26.08.3
-Thunderbird ESR                        153.8.0esr
-Signal Desktop                         8.36.0
+ISO Image Writer                       26.12.0
+Konsole                                26.12.0
+KTorrent                               26.12.0
+Thunderbird ESR                        153.9.0esr
+Signal Desktop                         8.39.3
 VLC                                    3.0.24
 ====================== Snap Installed Packages =========================
 core22   20261106  3177   latest
@@ -83,5 +56,44 @@ tree-sitter-cli v0.26.10:
 yazi-build v0.1.8:
 yazi-cli v25.5.31:
 yazi-fm v25.5.31:
+====================== Nix Dev Shell Packages ==========================
+bat                       0.27.0
+chafa                     1.18.3-dev
+cloc                      2.12
+du-dust                   1.2.8
+eza                       0.23.5
+fastfetch                 2.72.0
+gum                       2.0.2
+lazygit                   0.68.0
+links2                    2.30
+lynx                      2.9.3
+neovim                    0.13.0
+pandoc-cli                3.11
+python3.14-speedtest-cli  2.1.3
+tealdeer                  1.9.1
+toilet                    0.3
+cloc                      2.12
+curl                      8.23.0-dev
+fd                        10.5.2
+git                       2.56.1
+htop                      3.5.3
+jq                        1.8.2-dev
+ripgrep                   16.0.0
+tig                       2.6.1
+wget                      1.25.0
+betterleaks               1.10.1
+go                        1.27.4
+graphviz                  15.1.1
+openjdk                   21.0.13.1+2
+nasm                      3.02
+nodejs                    24.22.3
+podman                    6.2.1
+python3                   3.14.10
+ruby                      3.4.13
+ruff                      0.17.4
+shellcheck                0.11.0
+stylua                    2.6.0
+universal-ctags           6.2.1
+zig                       0.17.1
 ====================== Podman Installed Images =========================
 ====================== AppImages and Git Repos =========================

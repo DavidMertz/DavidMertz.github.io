@@ -8,7 +8,10 @@ SEARCH='apt [install|remove]'
 # installed and removed packages, and outputs the installed packages.
 # Side effect: Prints each installed packages, one per line
 apt_still_installed () {
-    for f in /var/log/apt/history.log.*.gz; do
+    # Chronological order: rotated logs are history.log.1.gz (most recent)
+    # .. N.gz (oldest), but glob sorts them lexicographically (1, 10, 11 ...)
+    for f in $(ls /var/log/apt/history.log.*.gz 2>/dev/null \
+               | sed -E 's/.*\.([0-9]+)\.gz$/\1 &/' | sort -rn | cut -d' ' -f2-); do
         zcat "$f" | grep "$SEARCH" | cut -d' ' -f3- >> "$APT_HIST"
     done
     grep "$SEARCH" /var/log/apt/history.log | cut -d' ' -f3- >> "$APT_HIST"
@@ -36,7 +39,7 @@ apt_still_installed () {
         fi
 
     done < <(cat "$APT_HIST")
-    echo -e "${RAW_APT_HIST}\n" | sed '/^$/d' 
+    echo -e "${RAW_APT_HIST}\n" | sed '/^$/d'
     rm "$APT_HIST"
 }
 
@@ -52,7 +55,30 @@ snap list | cut -c1-32 | grep -v '^Name'
 echo "====================== Cargo Installed Packages ========================"
 cargo install --list | grep -v '^ '
 
+echo "====================== Nix Dev Shell Packages =========================="
+# Only populated when the script runs inside a nix-shell / nix develop
+# session; the dev shell exposes its packages as env arrays.  Exported to
+# child processes as a single space-separated string, so word-split
+# deliberately (store paths contain no whitespace).
+# shellcheck disable=SC2068
+for p in ${nativeBuildInputs[@]}; do
+    p=${p##*/}                    # drop the /nix/store/ directory prefix
+    p=${p#*-}                     # drop the store hash from the basename
+    if [[ $p =~ -([0-9].*)$ ]]; then
+        printf '%s\t%s\n' "${p%-${BASH_REMATCH[1]}}" "${BASH_REMATCH[1]}"
+    else
+        printf '%s\t-\n' "$p"     # no recognizable version suffix
+    fi
+done | column -s $'\t' -t
+
 echo "====================== Podman Installed Images ========================="
 podman images | cut -c1-36 | grep -v '^REPOSITORY'
 
 echo "====================== AppImages and Git Repos ========================="
+# Detect AppImages by their magic bytes ('AI' at offset 8), so renamed
+# files without the .AppImage extension are caught too.  Add mount points
+# to the search list if you keep AppImages elsewhere (e.g. /media/dmertz).
+find "$HOME" /opt /usr/local -xdev -type f -size +1M -perm /u+x 2>/dev/null \
+    | while read -r f; do
+        dd if="$f" bs=1 skip=8 count=2 2>/dev/null | grep -q '^AI$' && echo "$f"
+      done

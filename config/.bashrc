@@ -4,10 +4,10 @@
 
 # ------------ Enable `nix` commands for environment isolation ----------------
 # Install nix if not present
-if ! command -v nix &> /dev/null; then
-    curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install \
-        | sh -s -- --no-daemon
-fi
+# if ! command -v nix &> /dev/null; then
+#     curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install \
+#         | sh -s -- --no-daemon
+# fi
 # Setup nix paths and whatnot
 . /home/dmertz/.nix-profile/etc/profile.d/nix.sh
 # Alias a bunch of commands
@@ -107,6 +107,7 @@ alias cd='z'
 alias clear-scrollback="printf '\033[3J'"
 alias bfg='java -jar /usr/share/bfg-1.15.0.jar'
 alias chbash="vim $HOME/.bashrc"
+alias chnix="vim $HOME/bin/nix-env/flake.nix"
 alias cloc='cloc --exclude-list-file=.clocignore'
 alias egrep='egrep --color=auto'
 alias fgrep='fgrep --color=auto'
@@ -194,6 +195,7 @@ catalist-rds-postgres() {
 }
 ada-env() {
     source $HOME/.bashrc
+    [[ "${name:-}" == *nix* ]] && source $HOME/bin/nix-env/bashrc
     cd $HOME/SEIU/ada-unified
     uv sync
     source .venv/bin/activate
